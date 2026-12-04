@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<!--
+  【管线验证骨架，非可交付画面】
+  本模板只演示：5 层 pixel-layer 结构、window.renderAt(t) 确定性逐帧渲染、
+  ?textless=1 无字分镜开关、80px 字幕安全区。
+  各 .pixel-layer 内部只有占位色块与 TODO，没有任何真实场景绘制。
+  真实分镜必须按 references/style_bible_sample.md 与 storyboard 补齐：
+  每镜 6–10+ 实景细节、3–4 层有效视差、≥ 3 组独立微动态。
+  严禁把本模板的默认输出当作成片或分镜交付。
+-->
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>2.5D Pixel Lyric MV Stage Template (1920x1080)</title>
+  <style>
+    :root {
+      /* 优先选用开源可商用且通过零缺字校验的风格化字体（如霞鹜文楷 / 思源宋体 / 得意黑） */
+      --lyric-font: "LXGW WenKai", "Noto Serif SC", "Source Han Serif SC", "KaiTi", serif;
+      --lyric-size: 80px;
+      --accent-glow: #ffd88a;
+      --stroke-color: rgba(18, 20, 32, 0.92);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #101522;
+      font-family: var(--lyric-font);
+    }
+
+    /* 1920x1080 摄像机视口（亚像素平滑运镜） */
+    #viewport {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+    }
+
+    /* 480x270 逻辑视口 + 四周超采样留边（共 560x316），4x 最近邻放大至 2240x1264，
+       确保 2.5D 视差横移/倾斜（最高 1.55x）在 zoom=1.0 时也绝不露出空白边缘 */
+    .pixel-layer {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 560px;
+      height: 316px;
+      margin-left: -280px;
+      margin-top: -158px;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      transform-origin: center center;
+      will-change: transform;
+    }
+
+    /* L3 近景遮挡层：叠加柔和景深虚化 */
+    #layer-fg {
+      filter: blur(2.6px);
+      pointer-events: none;
+    }
+
+    /* L4 高清半透明柔光与微光粒子层 */
+    #layer-glow {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+
+    /* 3 秒片头动态封面排版层（转场前必须完全淡出至 opacity: 0） */
+    #intro-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+    }
+    #intro-title {
+      font-size: 96px;
+      color: #fffdf7;
+      letter-spacing: 0.14em;
+      text-shadow:
+        -2px -2px 0 var(--stroke-color),
+         2px -2px 0 var(--stroke-color),
+        -2px  2px 0 var(--stroke-color),
+         2px  2px 0 var(--stroke-color),
+         0   8px 26px rgba(0, 0, 0, 0.55);
+    }
+    #intro-subtitle {
+      margin-top: 18px;
+      font-size: 34px;
+      color: rgba(255, 248, 230, 0.92);
+      letter-spacing: 0.22em;
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.65);
+    }
+
+    /* 可选片头右下角像素切角水印（未配置 intro_watermark 时保持 display:none） */
+    #intro-watermark {
+      position: absolute;
+      right: 42px;
+      bottom: 36px;
+      padding: 8px 16px;
+      font-size: 24px;
+      color: rgba(255, 255, 255, 0.82);
+      background: rgba(16, 21, 34, 0.36);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+      letter-spacing: 0.08em;
+    }
+
+    /* 底部安全区动态字幕（固定位置、统一字号、2px 细描边 + 柔和暗晕、严禁黑底框） */
+    #subtitle-safezone {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 48px;
+      height: 150px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      pointer-events: none;
+    }
+
+    #lyric-line {
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      font-size: var(--lyric-size);
+      line-height: 1.15;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      /* 约 2px 细深色 8 向描边 + 柔和暗晕（避免 -webkit-text-stroke 吃掉中文细笔锋或产生尖角毛刺） */
+      text-shadow:
+        -2px  0   0 var(--stroke-color),
+         2px  0   0 var(--stroke-color),
+         0   -2px 0 var(--stroke-color),
+         0    2px 0 var(--stroke-color),
+        -1.5px -1.5px 0 var(--stroke-color),
+         1.5px -1.5px 0 var(--stroke-color),
+        -1.5px  1.5px 0 var(--stroke-color),
+         1.5px  1.5px 0 var(--stroke-color),
+         0    4px 14px rgba(8, 10, 18, 0.68);
+      transform-origin: center center;
+    }
+
+    .lyric-char {
+      display: inline-block;
+      will-change: transform, opacity, color;
+    }
+    .lyric-char.sung {
+      color: var(--accent-glow);
+      filter: drop-shadow(0 0 10px rgba(255, 216, 138, 0.55));
+    }
+
+    /* 底部细发光进度光丝 */
+    #progress-filament {
+      margin-top: 14px;
+      width: 460px;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+    #progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, rgba(255, 216, 138, 0.4), #fff4d2, #ffd88a);
+      box-shadow: 0 0 10px rgba(255, 216, 138, 0.85);
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <!-- L0~L3 分层像素画布（可见逻辑视口 480x270 + 超采样留边 560x316，4x 放大；默认内容中心在 (280, 158)） -->
+    <canvas id="layer-sky" class="pixel-layer" width="560" height="316"></canvas>
+    <canvas id="layer-far" class="pixel-layer" width="560" height="316"></canvas>
+    <canvas id="layer-mid" class="pixel-layer" width="560" height="316"></canvas>
+    <canvas id="layer-fg"  class="pixel-layer" width="560" height="316"></canvas>
+
+    <!-- L4 高清柔光/光束/粒子层 -->
+    <canvas id="layer-glow" width="1920" height="1080"></canvas>
+
+    <!-- 3 秒片头动态封面文字（独立无字分镜导出时传 ?textless=1 隐藏） -->
+    <div id="intro-overlay">
+      <div id="intro-title">歌曲名称</div>
+      <div id="intro-subtitle">副标题 / 词曲意境</div>
+      <div id="intro-watermark" style="display:none;"></div>
+    </div>
+
+    <!-- 动态字幕层（独立无字分镜导出时传 ?textless=1 隐藏） -->
+    <div id="subtitle-safezone">
+      <div id="lyric-line"></div>
+      <div id="progress-filament"><div id="progress-fill"></div></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 配置区：按歌曲替换数据。
+     * 导出独立无字分镜时在 URL 添加 ?textless=1，即可隐藏片头文字与字幕层。
+     */
+    const PARAMS = new URLSearchParams(location.search);
+    const TEXTLESS = PARAMS.get("textless") === "1";
+
+    /**
+     * 红线：严禁在渲染逻辑中调用 Math.random()！
+     * 所有雨滴、粒子、闪烁、像素纹理必须使用确定性伪随机 seededRandom(shotId, frame, elementId)，
+     * 确保同一时间戳多次渲染结果 100% 一致，支持局部单镜返工无缝衔接。
+     */
+    function seededRandom(shotId, frame, elementId = 0) {
+      const key = `${shotId}|${frame}|${elementId}`;
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < key.length; i++) {
+        h ^= key.charCodeAt(i);
+        h = Math.imul(h, 16777619) >>> 0;
+      }
+      h += h << 13; h ^= h >>> 7;
+      h += h << 3;  h ^= h >>> 17;
+      h += h << 5;
+      return (h >>> 0) / 4294967296;
+    }
+
+    const CONFIG = {
+      viewWidth: 480,
+      viewHeight: 270,
+      overscanX: 40, // 画布总宽 480 + 40*2 = 560，允许前景在 1.55x 视差下安全平移 ±25 逻辑像素
+      overscanY: 23, // 画布总高 270 + 23*2 = 316
+      introDuration: 3.0,
+      introWatermark: "", // 按用户配置填写，例如 "@爱玩点 AI"；留空则不显示
+      parallaxFactors: {
+        sky: 0.15,
+        far: 0.45,
+        mid: 1.0,
+        fg: 1.55,
+      },
+      // 示例歌词数据（实际项目从 01_audio/*.srt 或 JSON 导入）
+      lyrics: [
+        { start: 3.0, end: 7.2, text: "第一句歌词示例" },
+      ],
+    };
+
+    const layers = {
+      sky: document.getElementById("layer-sky"),
+      far: document.getElementById("layer-far"),
+      mid: document.getElementById("layer-mid"),
+      fg:  document.getElementById("layer-fg"),
+      glow: document.getElementById("layer-glow"),
+    };
+
+    const introOverlay = document.getElementById("intro-overlay");
+    const introWatermark = document.getElementById("intro-watermark");
+    const subtitleZone = document.getElementById("subtitle-safezone");
+    const lyricLine = document.getElementById("lyric-line");
+    const progressFill = document.getElementById("progress-fill");
+
+    if (CONFIG.introWatermark) {
+      introWatermark.textContent = CONFIG.introWatermark;
+      introWatermark.style.display = "block";
+    }
+    if (TEXTLESS) {
+      introOverlay.style.display = "none";
+      subtitleZone.style.display = "none";
+    }
+
+    function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+    function escapeHtml(ch) {
+      return ch.replace(/[&<>"']/g, (c) => (
+        { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+      ));
+    }
+
+    /**
+     * 更新 2.5D 摄像机视差（亚像素平滑位移 + 整数倍基础缩放 4x）
+     * @param {number} camX  水平偏移（逻辑像素）
+     * @param {number} camY  垂直偏移（逻辑像素）
+     * @param {number} zoom  相对缩放（1.0 为基准 4x）
+     */
+    function applyCamera(camX, camY, zoom) {
+      for (const [key, factor] of Object.entries(CONFIG.parallaxFactors)) {
+        const tx = -camX * factor * 4;
+        const ty = -camY * factor * 4;
+        const scale = 4 * (1 + (zoom - 1) * (0.4 + 0.6 * factor));
+        layers[key].style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+      }
+    }
+
+    /** 渲染片头 3 秒淡入 -> 清晰停留 -> 平滑淡出（确保转场前完全归零） */
+    function renderIntro(t) {
+      if (TEXTLESS) return;
+      const d = CONFIG.introDuration;
+      if (t >= d) {
+        introOverlay.style.opacity = "0";
+        return;
+      }
+      let alpha = 1;
+      if (t < 0.6) alpha = clamp01(t / 0.6);
+      else if (t > d - 0.7) alpha = clamp01((d - t) / 0.7);
+      introOverlay.style.opacity = alpha.toFixed(4);
+    }
+
+    /** 渲染动态字幕（逐字错峰入场/漂散退场 + 跟唱高光 + 呼吸微缩放） */
+    function renderSubtitles(t, energy = 0.25) {
+      if (TEXTLESS) return;
+      const item = CONFIG.lyrics.find((l) => t >= l.start && t <= l.end);
+      if (!item) {
+        lyricLine.innerHTML = "";
+        progressFill.style.width = "0%";
+        return;
+      }
+      const dur = Math.max(0.1, item.end - item.start);
+      const p = clamp01((t - item.start) / dur);
+      progressFill.style.width = `${(p * 100).toFixed(2)}%`;
+
+      // 音量呼吸缩放（温和克制，避免跳动）
+      const breath = 1 + 0.018 * Math.sin(t * 5.2) * (0.5 + energy);
+      lyricLine.style.transform = `scale(${breath.toFixed(4)})`;
+
+      const chars = Array.from(item.text);
+      const html = chars.map((ch, idx) => {
+        const charStart = item.start + idx * 0.045;
+        const enter = clamp01((t - charStart) / 0.22);
+        const exit = t > item.end - 0.3 ? clamp01((item.end - t) / 0.3) : 1;
+        const opacity = enter * exit;
+        const dy = (1 - enter) * 14 - (1 - exit) * 8;
+        const sung = p >= (idx + 0.35) / chars.length ? " sung" : "";
+        const safeChar = ch === " " ? "&nbsp;" : escapeHtml(ch);
+        return `<span class="lyric-char${sung}" style="opacity:${opacity.toFixed(3)};transform:translateY(${dy.toFixed(1)}px)">${safeChar}</span>`;
+      }).join("");
+      lyricLine.innerHTML = html;
+    }
+
+    /**
+     * 确定性帧渲染入口（供 HyperFrames 或 headless 逐帧渲染器调用）
+     * @param {number} timeSec 当前时间（秒）
+     */
+    window.renderAt = function renderAt(timeSec) {
+      // TODO: 在此处按 timeSec 绘制 L0~L3 像素场景（角色动画建议按 8~12 FPS 量化帧索引）与 L4 柔光层
+      const camX = Math.sin(timeSec * 0.35) * 8;
+      const camY = 0;
+      const zoom = 1.0 + Math.min(timeSec / 30, 0.08);
+      applyCamera(camX, camY, zoom);
+      renderIntro(timeSec);
+      renderSubtitles(timeSec);
+    };
+
+    // 默认渲染第 0 帧用于静态预览
+    window.renderAt(0);
+  </script>
+</body>
+</html>

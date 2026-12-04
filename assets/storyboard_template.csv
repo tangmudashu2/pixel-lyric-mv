@@ -1,0 +1,6 @@
+shot_id,start_sec,end_sec,duration_sec,lyric_text,shot_scale,camera_move,visual_thread,scene_layers,character_action,transition_out
+shot_001,0.000,3.000,3.000,[INTRO],Wide,slow_zoom_in,风筝线,L0天光云层+L1远山小镇+L2阳台风铃小猫+L3虚化枝叶+L4微光,动作:小猫摇尾+风铃晃动(片头封面淡入-停留-淡出);表情:无人物特写,window_zoom
+shot_002,3.000,7.200,4.200,第一句歌词示例,Close-Up -> Medium,parallax_pan_right,风筝线,L0窗外晴空+L1院墙树影+L2书桌台灯杯子主角(无L3前景)+L4尘埃光束,动作:伏案呼吸→抬头伸手接住飘来风筝线+头顶音符弹出;表情:发呆平静→眨眼后睁大惊喜微笑,fg_wipe_right
+shot_003,7.200,11.400,4.200,第二句歌词示例,Medium Wide,parallax_pan_left,风筝线,L0积云+L1斜瓦屋顶电线杆+L2晾衣绳与奔跑主角+L3虚化瓦檐+L4飞鸟,动作:4帧奔跑步态冲向窗台→停步探身抓线+衣发飘动;表情:专注轻张口→喘息眯眼笑,light_bloom
+shot_004,11.400,15.800,4.400,第三句歌词示例,Over-The-Shoulder,slow_zoom_in,风筝线,L0暮街天色+L1暖灯街角店招+L2玻璃橱窗与主角背侧影(无L3前景)+L4窗雾柔光,动作:缓步停驻→缓缓抬起右手轻贴玻璃+指尖划出雾痕;表情:侧脸垂眸失落→眨眼轻抿嘴,dither_dissolve
+shot_005,15.800,20.500,4.700,第四句歌词示例,Extreme Close-Up,static,风筝线,L0瞳孔倒影晴空风筝+L2精绘眼眸面部特写(无L3前景)+L4泪光高光,动作:眼球微转追随风筝→完整闭眼睁眼眨眼1次+泪珠滑落;表情:湿润含泪→释然微弯眼角,color_shift

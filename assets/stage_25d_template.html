@@ -114,12 +114,12 @@
       letter-spacing: 0.08em;
     }
 
-    /* 底部安全区动态字幕（固定位置、统一字号、2px 细描边 + 柔和暗晕、严禁黑底框） */
+    /* 动态字幕层（随各镜留白灵活站位、2–3px 细描边 + 柔和暗晕；严禁黑底框、严禁底部播放进度条/进度光丝） */
     #subtitle-safezone {
       position: absolute;
       left: 0;
       right: 0;
-      bottom: 48px;
+      bottom: 56px;
       height: 150px;
       display: flex;
       flex-direction: column;
@@ -158,22 +158,6 @@
       color: var(--accent-glow);
       filter: drop-shadow(0 0 10px rgba(255, 216, 138, 0.55));
     }
-
-    /* 底部细发光进度光丝 */
-    #progress-filament {
-      margin-top: 14px;
-      width: 460px;
-      height: 3px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.16);
-      overflow: hidden;
-    }
-    #progress-fill {
-      width: 0%;
-      height: 100%;
-      background: linear-gradient(90deg, rgba(255, 216, 138, 0.4), #fff4d2, #ffd88a);
-      box-shadow: 0 0 10px rgba(255, 216, 138, 0.85);
-    }
   </style>
 </head>
 <body>
@@ -194,10 +178,9 @@
       <div id="intro-watermark" style="display:none;"></div>
     </div>
 
-    <!-- 动态字幕层（独立无字分镜导出时传 ?textless=1 隐藏） -->
+    <!-- 动态字幕层（独立无字分镜导出时传 ?textless=1 隐藏；严禁底部播放进度条/进度光丝） -->
     <div id="subtitle-safezone">
       <div id="lyric-line"></div>
-      <div id="progress-filament"><div id="progress-fill"></div></div>
     </div>
   </div>
 
@@ -258,7 +241,6 @@
     const introWatermark = document.getElementById("intro-watermark");
     const subtitleZone = document.getElementById("subtitle-safezone");
     const lyricLine = document.getElementById("lyric-line");
-    const progressFill = document.getElementById("progress-fill");
 
     if (CONFIG.introWatermark) {
       introWatermark.textContent = CONFIG.introWatermark;
@@ -305,18 +287,16 @@
       introOverlay.style.opacity = alpha.toFixed(4);
     }
 
-    /** 渲染动态字幕（逐字错峰入场/漂散退场 + 跟唱高光 + 呼吸微缩放） */
+    /** 渲染动态字幕（逐字错峰入场/漂散退场 + 跟唱高光 + 呼吸微缩放；切句立即清空防残影） */
     function renderSubtitles(t, energy = 0.25) {
       if (TEXTLESS) return;
       const item = CONFIG.lyrics.find((l) => t >= l.start && t <= l.end);
       if (!item) {
         lyricLine.innerHTML = "";
-        progressFill.style.width = "0%";
         return;
       }
       const dur = Math.max(0.1, item.end - item.start);
       const p = clamp01((t - item.start) / dur);
-      progressFill.style.width = `${(p * 100).toFixed(2)}%`;
 
       // 音量呼吸缩放（温和克制，避免跳动）
       const breath = 1 + 0.018 * Math.sin(t * 5.2) * (0.5 + energy);

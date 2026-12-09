@@ -382,16 +382,16 @@
     return { headX: Math.round(footX), headY: oy + 4 };
   }
 
-  function getSafezoneBounds(gridW = 480, gridH = 270, outW = 1920, outH = 1080) {
+  function getSafezoneBounds(gridW = 640, gridH = 360, outW = 1920, outH = 1080) {
     return {
       safePxTop: Math.floor(gridH * (1 - SUBTITLE_SAFEZONE_RATIO)),
-      safeHdTop: Math.round(outH * (1 - SUBTITLE_SAFEZONE_RATIO)),
+      safeHdTop: Math.floor(Math.floor(gridH * (1 - SUBTITLE_SAFEZONE_RATIO)) * outH / gridH),
       safePxMarginX: Math.max(8, Math.round(gridW * 0.03)),
     };
   }
 
   function drawSafezoneDebug(hdCtx, outW = 1920, outH = 1080) {
-    const { safeHdTop } = getSafezoneBounds(480, 270, outW, outH);
+    const { safeHdTop } = getSafezoneBounds(640, 360, outW, outH);
     hdCtx.save();
     hdCtx.strokeStyle = "rgba(255, 92, 92, 0.72)";
     hdCtx.lineWidth = 2;
@@ -406,7 +406,7 @@
   function drawSpeechBubbleHD(hdCtx, headX, headY, text, opts = {}) {
     const outW = opts.outW || 1920;
     const outH = opts.outH || 1080;
-    const step = opts.pixelStep || 4;
+    const step = opts.pixelStep || 3;
     const font = opts.font || '28px "LXGW WenKai", "Noto Serif SC", sans-serif';
     const bg = opts.bg || "rgba(252, 249, 240, 0.95)";
     const border = opts.border || "rgba(28, 32, 46, 1)";
@@ -422,10 +422,10 @@
     const bw = Math.ceil((tw + step * 8) / step) * step;
     const bh = Math.ceil((fontSize + step * 6) / step) * step;
 
-    const { safeHdTop } = getSafezoneBounds(480, 270, outW, outH);
+    const { safeHdTop } = getSafezoneBounds(640, 360, outW, outH);
     const margin = step * 4;
-    const bx = Math.max(margin, Math.min(outW - bw - margin, Math.round(headX - bw / 2)));
-    const by = Math.max(margin, Math.min(safeHdTop - bh - step * 6, Math.round(headY - bh - step * 5)));
+    const bx = Math.max(margin, Math.min(outW - bw - margin, Math.round((headX - bw / 2) / step) * step));
+    const by = Math.max(margin, Math.min(safeHdTop - bh - step * 6, Math.round((headY - bh - step * 5) / step) * step));
 
     hdCtx.fillStyle = "rgba(16, 20, 32, 0.28)";
     hdCtx.fillRect(bx + step, by + step, bw, bh);
@@ -456,7 +456,7 @@
   function drawRpgMenuHD(hdCtx, x, y, options, activeIdx, frameIdx, opts = {}) {
     const outW = opts.outW || 1920;
     const outH = opts.outH || 1080;
-    const step = opts.pixelStep || 4;
+    const step = opts.pixelStep || 3;
     const font = opts.font || '26px "LXGW WenKai", "Noto Serif SC", sans-serif';
     const bg = opts.bg || "rgba(20, 26, 44, 0.88)";
     const border = opts.border || "rgba(232, 224, 198, 1)";
@@ -469,7 +469,7 @@
     hdCtx.textBaseline = "top";
     hdCtx.textAlign = "left";
     const fontSize = parseInt(font, 10) || 26;
-    const lineH = Math.max(34, Math.round(fontSize * 1.45));
+    const lineH = Math.ceil(Math.max(34, Math.round(fontSize * 1.45)) / step) * step;
 
     let maxW = title ? hdCtx.measureText(title).width : 0;
     for (const opt of options) {
@@ -479,9 +479,9 @@
     const rows = options.length + (title ? 1 : 0);
     const bh = Math.ceil((rows * lineH + step * 8) / step) * step;
 
-    const { safeHdTop } = getSafezoneBounds(480, 270, outW, outH);
-    const bx = Math.max(step * 4, Math.min(outW - bw - step * 4, Math.round(x)));
-    const by = Math.max(step * 4, Math.min(safeHdTop - bh - step * 4, Math.round(y)));
+    const { safeHdTop } = getSafezoneBounds(640, 360, outW, outH);
+    const bx = Math.max(step * 4, Math.min(outW - bw - step * 4, Math.round(x / step) * step));
+    const by = Math.max(step * 4, Math.min(safeHdTop - bh - step * 4, Math.round(y / step) * step));
 
     hdCtx.fillStyle = bg;
     hdCtx.fillRect(bx, by, bw, bh);

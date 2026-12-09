@@ -34,7 +34,7 @@
       overflow: hidden;
     }
 
-    /* 原生 360x480 像素画布 4x 最近邻整数倍放大至 1440x1920，背景无缝延伸至底端（严禁底部黑底条） */
+    /* 原生 480x640 像素画布 3x 最近邻整数倍放大至 1440x1920，背景无缝延伸至底端（严禁底部黑底条） */
     #pixel-art {
       position: absolute;
       inset: 0;
@@ -104,7 +104,7 @@
 </head>
 <body>
   <div id="poster">
-    <canvas id="pixel-art" width="360" height="480"></canvas>
+    <canvas id="pixel-art" width="480" height="640"></canvas>
     <canvas id="glow-layer" width="1440" height="1920"></canvas>
 
     <div id="typography">
@@ -122,7 +122,7 @@
       document.getElementById("typography").style.display = "none";
     }
 
-    // TODO: 在 360x480 原生像素画布绘制全幅无缝构图（与终版 MV 主角、色板、氛围严格统一）
+    // TODO: 在 480x640 原生像素画布绘制全幅无缝构图（与终版 MV 主角、色板、氛围严格统一）
     const ctx = document.getElementById("pixel-art").getContext("2d");
     ctx.imageSmoothingEnabled = false;
   </script>

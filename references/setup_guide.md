@@ -104,7 +104,7 @@ pip install faster-whisper numpy pillow fonttools
 
 ## 4. 引擎 C：Python + NumPy + Pillow + FFmpeg（高密度纯像素多进程管线）
 
-- **适用场景**：无需 Node.js / 浏览器环境，直接在原生 `320×180`（`6×`）或 `480×270`（`4×`）逻辑像素网格上进行多进程渲染与 FFmpeg 管道压制（`examples/` 中 EP003 / EP008 / EP009 均采用此管线实测通过）。
+- **适用场景**：无需 Node.js / 浏览器环境，直接在原生 `640×360`（`3×`）逻辑像素网格上进行多进程渲染与 FFmpeg 管道压制。旧案例可继续使用 `320×180`（`6×`）或 `480×270`（`4×`）网格。
 - **一键安装命令**：
   ```bash
   pip install numpy pillow faster-whisper fonttools

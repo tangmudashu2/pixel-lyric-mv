@@ -292,7 +292,7 @@ def main() -> int:
     parser.add_argument("-o", "--output", type=Path, required=True, help="输出 MP4 路径")
     parser.add_argument("--shot-id", type=str, default="shot_001", help="镜头 ID（用于确定性伪随机种子）")
     parser.add_argument("--duration", type=float, default=3.0, help="时长秒数（默认 3.0）")
-    parser.add_argument("--grid", choices=["320x180", "480x270"], default="320x180", help="原生逻辑画布分辨率")
+    parser.add_argument("--grid", choices=["640x360", "480x270", "320x180"], default="640x360", help="原生逻辑画布分辨率")
     parser.add_argument("--camera-move", type=str, default="slow_zoom_in", help="标准运镜枚举名")
     parser.add_argument("--textless", action="store_true", help="隐藏字幕与片头文字（用于独立无字分镜）")
     parser.add_argument("--lyric", type=str, default="", help="示例单句字幕文本")
@@ -306,7 +306,11 @@ def main() -> int:
         file=sys.stderr,
     )
 
-    grid_w, grid_h = (320, 180) if args.grid == "320x180" else (480, 270)
+    grid_w, grid_h = {
+        "640x360": (640, 360),
+        "480x270": (480, 270),
+        "320x180": (320, 180),
+    }[args.grid]
     scale = OUT_W // grid_w
     total_frames = max(1, int(round(args.duration * FPS)))
 

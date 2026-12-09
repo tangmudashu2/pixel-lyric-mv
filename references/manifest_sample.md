@@ -7,7 +7,7 @@
 - 项目：`<song_title>` · 选段 `<start_sec>–<end_sec>`（`<duration>` s）
 - 归档根目录：`<work_root>`（非系统盘，例如 `E:\mv_projects\<song_slug>\`）
 - 生成时间：`<yyyy-mm-dd hh:mm>`
-- 渲染引擎：`<HyperFrames | Playwright+Canvas | FFmpeg>` · 逻辑网格 `480×270` × `4`
+- 渲染引擎：`<HyperFrames | Playwright+Canvas | FFmpeg>` · 逻辑网格 `640×360` × `3`
 
 ---
 
@@ -17,7 +17,7 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | `<song_slug>_1080p.mp4` | H.264 `yuv420p` + AAC 48kHz 立体声 192kbps，30 FPS | `<duration>` s | `<MB>` MB | ✅ 全流零报错解码 |
 | 2 | `shots/shot_001.mp4 … shot_<NNN>.mp4` | 同上，无字幕、无片头文字 | `<sum>` s（Σ 分镜） | `<MB>` MB | ✅ 与成片逐镜对应 |
-| 3 | `cover/cover_final.png` | PNG，`1440×1920`（`360×480` × `4`） | — | `<KB>` KB | ✅ 含矢量排版、零水印 |
+| 3 | `cover/cover_final.png` | PNG，`1440×1920`（`480×640` × `3`） | — | `<KB>` KB | ✅ 含矢量排版、零水印 |
 | 4 | `cover/cover_textless.png` | PNG，同上 | — | `<KB>` KB | ✅ 无字纯净底图 |
 | 5 | `cover/cover_source.<svg\|html>` | 可编辑排版源文件 | — | `<KB>` KB | ✅ 文字层可独立开关 |
 | 6 | `<song_slug>.srt` | UTF-8，以成片首帧为 `00:00:00,000` 零点 | — | `<KB>` KB | ✅ 与音轨逐句对齐 |

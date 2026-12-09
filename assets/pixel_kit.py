@@ -456,8 +456,8 @@ def composite_chibi_on_layer(
 
 def get_safezone_bounds(grid_w: int, grid_h: int, out_w: int = 1920, out_h: int = 1080) -> dict[str, int]:
     """返回底部字幕安全区（约 18% 高度）的逻辑像素与高清像素边界。"""
-    safe_hd_top = int(round(out_h * (1.0 - SUBTITLE_SAFEZONE_RATIO)))
     safe_px_top = int(math.floor(grid_h * (1.0 - SUBTITLE_SAFEZONE_RATIO)))
+    safe_hd_top = int(math.floor(safe_px_top * out_h / grid_h))
     return {
         "safe_px_top": safe_px_top,
         "safe_hd_top": safe_hd_top,
@@ -465,9 +465,9 @@ def get_safezone_bounds(grid_w: int, grid_h: int, out_w: int = 1920, out_h: int 
     }
 
 
-def draw_safezone_debug(hd_canvas: Image.Image) -> None:
+def draw_safezone_debug(hd_canvas: Image.Image, grid_w: int = 640, grid_h: int = 360) -> None:
     """开发期在 1080p 画布上绘制字幕安全区辅助线（交付版切勿开启）。"""
-    bounds = get_safezone_bounds(480, 270, hd_canvas.width, hd_canvas.height)
+    bounds = get_safezone_bounds(grid_w, grid_h, hd_canvas.width, hd_canvas.height)
     y = bounds["safe_hd_top"]
     d = ImageDraw.Draw(hd_canvas)
     d.line([(0, y), (hd_canvas.width, y)], fill=(255, 92, 92, 180), width=2)
@@ -482,7 +482,7 @@ def draw_speech_bubble_hd(
     bg_rgba: tuple[int, int, int, int] = (252, 249, 240, 242),
     border_rgba: tuple[int, int, int, int] = (28, 32, 46, 255),
     text_rgba: tuple[int, int, int, int] = (28, 32, 46, 255),
-    pixel_step: int = 4,
+    pixel_step: int = 3,
 ) -> tuple[int, int, int, int]:
     """
     在人物头顶绘制像素风格短句对话气泡（字号应明显小于主歌词，且自动避让字幕安全区与画幅左右边界）。
@@ -497,10 +497,10 @@ def draw_speech_bubble_hd(
     bw = ((tw + pad_x * 2 + pixel_step - 1) // pixel_step) * pixel_step
     bh = ((th + pad_y * 2 + pixel_step - 1) // pixel_step) * pixel_step
 
-    safe_top = get_safezone_bounds(480, 270, hd_canvas.width, hd_canvas.height)["safe_hd_top"]
+    safe_top = get_safezone_bounds(640, 360, hd_canvas.width, hd_canvas.height)["safe_hd_top"]
     margin = pixel_step * 4
-    bx = max(margin, min(hd_canvas.width - bw - margin, int(head_xy_hd[0] - bw // 2)))
-    by = max(margin, min(safe_top - bh - pixel_step * 6, int(head_xy_hd[1] - bh - pixel_step * 5)))
+    bx = max(margin, min(hd_canvas.width - bw - margin, int(round((head_xy_hd[0] - bw // 2) / pixel_step)) * pixel_step))
+    by = max(margin, min(safe_top - bh - pixel_step * 6, int(round((head_xy_hd[1] - bh - pixel_step * 5) / pixel_step)) * pixel_step))
 
     # 像素切角气泡主体 + 1px（逻辑像素）边框
     p = pixel_step
@@ -584,12 +584,12 @@ def draw_rpg_menu_hd(
     border_rgba: tuple[int, int, int, int] = (232, 224, 198, 255),
     text_rgba: tuple[int, int, int, int] = (244, 242, 236, 255),
     active_rgba: tuple[int, int, int, int] = (255, 220, 128, 255),
-    pixel_step: int = 4,
+    pixel_step: int = 3,
 ) -> tuple[int, int, int, int]:
     """绘制 RPG 动作选项框（带闪烁 ▶ 光标，自动避让底部字幕安全区）。"""
     d = ImageDraw.Draw(hd_canvas)
     p = pixel_step
-    line_h = max(34, int(getattr(font, "size", 26) * 1.45))
+    line_h = max(p, math.ceil(max(34, int(getattr(font, "size", 26) * 1.45)) / p) * p)
     max_w = 0
     for opt in options:
         bb = d.textbbox((0, 0), f"▶ {opt}", font=font)
@@ -602,9 +602,9 @@ def draw_rpg_menu_hd(
     rows_count = len(options) + (1 if title else 0)
     bh = ((rows_count * line_h + p * 8 + p - 1) // p) * p
 
-    safe_top = get_safezone_bounds(480, 270, hd_canvas.width, hd_canvas.height)["safe_hd_top"]
-    bx = max(p * 4, min(hd_canvas.width - bw - p * 4, int(top_left_hd[0])))
-    by = max(p * 4, min(safe_top - bh - p * 4, int(top_left_hd[1])))
+    safe_top = get_safezone_bounds(640, 360, hd_canvas.width, hd_canvas.height)["safe_hd_top"]
+    bx = max(p * 4, min(hd_canvas.width - bw - p * 4, int(round(top_left_hd[0] / p)) * p))
+    by = max(p * 4, min(safe_top - bh - p * 4, int(round(top_left_hd[1] / p)) * p))
 
     d.rectangle([bx, by, bx + bw, by + bh], fill=bg_rgba, outline=border_rgba, width=p)
     d.rectangle([bx + p * 2, by + p * 2, bx + bw - p * 2, by + bh - p * 2], outline=(255, 255, 255, 55), width=max(1, p // 2))

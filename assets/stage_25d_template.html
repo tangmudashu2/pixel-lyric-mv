@@ -38,16 +38,16 @@
       overflow: hidden;
     }
 
-    /* 480x270 逻辑视口 + 四周超采样留边（共 560x316），4x 最近邻放大至 2240x1264，
+    /* 640x360 逻辑视口 + 四周超采样留边（共 720x406），3x 最近邻放大至 2160x1218，
        确保 2.5D 视差横移/倾斜（最高 1.55x）在 zoom=1.0 时也绝不露出空白边缘 */
     .pixel-layer {
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 560px;
-      height: 316px;
-      margin-left: -280px;
-      margin-top: -158px;
+      width: 720px;
+      height: 406px;
+      margin-left: -360px;
+      margin-top: -203px;
       image-rendering: pixelated;
       image-rendering: crisp-edges;
       transform-origin: center center;
@@ -162,11 +162,11 @@
 </head>
 <body>
   <div id="viewport">
-    <!-- L0~L3 分层像素画布（可见逻辑视口 480x270 + 超采样留边 560x316，4x 放大；默认内容中心在 (280, 158)） -->
-    <canvas id="layer-sky" class="pixel-layer" width="560" height="316"></canvas>
-    <canvas id="layer-far" class="pixel-layer" width="560" height="316"></canvas>
-    <canvas id="layer-mid" class="pixel-layer" width="560" height="316"></canvas>
-    <canvas id="layer-fg"  class="pixel-layer" width="560" height="316"></canvas>
+    <!-- L0~L3 分层像素画布（可见逻辑视口 640x360 + 超采样留边 720x406，3x 放大；默认内容中心在 (360, 203)） -->
+    <canvas id="layer-sky" class="pixel-layer" width="720" height="406"></canvas>
+    <canvas id="layer-far" class="pixel-layer" width="720" height="406"></canvas>
+    <canvas id="layer-mid" class="pixel-layer" width="720" height="406"></canvas>
+    <canvas id="layer-fg"  class="pixel-layer" width="720" height="406"></canvas>
 
     <!-- L4 高清柔光/光束/粒子层 -->
     <canvas id="layer-glow" width="1920" height="1080"></canvas>
@@ -211,10 +211,10 @@
     }
 
     const CONFIG = {
-      viewWidth: 480,
-      viewHeight: 270,
-      overscanX: 40, // 画布总宽 480 + 40*2 = 560，允许前景在 1.55x 视差下安全平移 ±25 逻辑像素
-      overscanY: 23, // 画布总高 270 + 23*2 = 316
+      viewWidth: 640,
+      viewHeight: 360,
+      overscanX: 40, // 画布总宽 640 + 40*2 = 720，允许前景在 1.55x 视差下安全平移
+      overscanY: 23, // 画布总高 360 + 23*2 = 406
       introDuration: 3.0,
       introWatermark: "", // 按用户配置填写，例如 "@爱玩点 AI"；留空则不显示
       parallaxFactors: {
@@ -266,9 +266,9 @@
      */
     function applyCamera(camX, camY, zoom) {
       for (const [key, factor] of Object.entries(CONFIG.parallaxFactors)) {
-        const tx = -camX * factor * 4;
-        const ty = -camY * factor * 4;
-        const scale = 4 * (1 + (zoom - 1) * (0.4 + 0.6 * factor));
+        const tx = -camX * factor * 3;
+        const ty = -camY * factor * 3;
+        const scale = 3 * (1 + (zoom - 1) * (0.4 + 0.6 * factor));
         layers[key].style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
       }
     }

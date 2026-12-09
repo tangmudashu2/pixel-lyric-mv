@@ -60,7 +60,9 @@ def test_syntax() -> None:
                     f"require({json.dumps(str(ASSETS_DIR / 'pixel_kit.js'))});"
                     "const k=globalThis.PixelKit;"
                     "if(k.seededRandom('s1',5,1)!==k.seededRandom('s1',5,1)) throw new Error('rng');"
-                    "if(k.getSafezoneBounds(480,270,1920,1080).safeHdTop!==886) throw new Error('safezone');"
+                    "const current=k.getSafezoneBounds();"
+                    "if(current.safeHdTop!==885 || current.safePxTop!==295) throw new Error('default safezone');"
+                    "if(k.getSafezoneBounds(480,270,1920,1080).safePxTop!==221 || k.getSafezoneBounds(480,270,1920,1080).safeHdTop!==884) throw new Error('legacy safezone');"
                 ),
             ]
         )
@@ -73,6 +75,8 @@ def test_pixel_kit() -> None:
     from PIL import Image, ImageFont
 
     pal = pk.make_chibi_palette(top=(110, 168, 215), hair=(48, 36, 58))
+    assert pk.get_safezone_bounds(640, 360)["safe_px_top"] == 295
+    assert pk.get_safezone_bounds(480, 270)["safe_px_top"] == 221
     bg = pk.bayer_gradient_fill((480, 270), (20, 30, 56, 255), (105, 155, 200, 255))
     bg2 = pk.bayer_gradient_fill((480, 270), (180, 120, 90, 255), (50, 35, 65, 255))
     assert pk.bayer_dissolve(bg, bg2, 0.5).size == (480, 270)

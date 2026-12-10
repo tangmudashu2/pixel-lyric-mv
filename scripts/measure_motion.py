@@ -1,54 +1,93 @@
 #!/usr/bin/env python3
-"""运动量实测：tblend=difference 的 YAVG 均值 + 静止帧占比 + 分段表。
+"""用时间戳统计帧间亮度差，辅助定位静止片段。默认按 30 秒分段。"""
 
-用法: python scripts/measure_motion.py <视频> [分段数，默认7]
-
-为什么要有这个脚本：`ffmpeg -v error` 会把 metadata=print 的输出吞掉。
-只写 `metadata=print:key=...` 不带 `:file=-` 时，输出走 stderr 的 info 级别，
-被 -v error 滤掉，拿到 0 帧、mean=nan——看起来像「片子没动」或「命令没跑」，
-实测连跑两次都是 0 帧。正确写法是 `metadata=print:key=...:file=-` 引到 stdout。
-
-红线: mean/255*100 >= 2.5% 且 静止帧(YAVG<3) <= 45%
-注意 YAVG 是 0–255 绝对差值，必须除 255，否则虚高约 2.5 倍。
-"""
+import argparse
+from bisect import bisect_left
+from math import ceil
 import re
+from statistics import mean
 import subprocess
-import sys
-
-import numpy as np
 
 
-def measure(path, segs=7):
-    p = subprocess.run(
-        ['ffmpeg', '-v', 'error', '-i', path,
-         '-vf', 'tblend=all_mode=difference,signalstats,'
-                'metadata=print:key=lavfi.signalstats.YAVG:file=-',
-         '-f', 'null', '-'],
-        capture_output=True, text=True)
-    vals = [float(m) for m in re.findall(r'YAVG=([\d.]+)', p.stdout)]
-    if not vals:
-        print('没拿到数据。确认 ffmpeg 支持 metadata=print:file=-，否则改用 -v info。')
-        return None
-    a = np.array(vals)
-    dur = len(a) / 30.0
-    mean_pct = a.mean() / 255 * 100
-    still = (a < 3).mean() * 100
-    print(f'帧数 {len(a)}  时长 {dur:.2f}s')
-    print(f'全片 mean YAVG {a.mean():.3f}  运动量 {mean_pct:.2f}%  '
-          f'{"PASS" if mean_pct >= 2.5 else "FAIL(<2.5%)"}')
-    print(f'静止帧(YAVG<3) {still:.2f}%  {"PASS" if still <= 45 else "FAIL(>45%)"}')
-    print('\n分段:')
-    n = len(a) // segs
-    for i in range(segs):
-        s = a[i * n:(i + 1) * n] if i < segs - 1 else a[(segs - 1) * n:]
-        t0, t1 = i * dur / segs, (i + 1) * dur / segs
-        v = s.mean() / 255 * 100
-        print(f'  {t0:6.1f}-{t1:6.1f}s  {v:5.2f}%  {"PASS" if v >= 2.5 else "FAIL"}')
-    return mean_pct
+FRAME_DELTA = re.compile(
+    r"pts_time:(\S+)\s+lavfi\.signalstats\.YAVG=(\S+)"
+)
 
 
-if __name__ == '__main__':
-    if len(sys.argv) < 2:
-        print(__doc__)
-        sys.exit(1)
-    measure(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 7)
+def measure(path, segs=None):
+    result = subprocess.run(
+        [
+            "ffmpeg", "-v", "error", "-xerror", "-i", path, "-map", "0:v:0",
+            "-an", "-sn", "-dn", "-vf",
+            "setpts=PTS-STARTPTS,tblend=all_mode=difference,signalstats,"
+            "metadata=mode=print:key=lavfi.signalstats.YAVG:file=-",
+            "-f", "null", "-",
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=True,
+    )
+    samples = [(float(t), float(delta)) for t, delta in FRAME_DELTA.findall(result.stdout)]
+    if not samples:
+        raise ValueError("没有帧间差数据，至少需要两帧可解码的视频。")
+    times, values = zip(*samples)
+
+    # Prefer the video stream duration so an audio tail cannot create empty segments.
+    result = subprocess.run(
+        [
+            "ffprobe", "-v", "error", "-select_streams", "v:0",
+            "-show_entries", "stream=duration", "-of", "csv=p=0", path,
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=True,
+    )
+    duration_text = result.stdout.strip()
+    duration = float(duration_text) if duration_text and duration_text != "N/A" else times[-1]
+    duration = max(duration, times[-1])
+
+    def summarize(label, deltas):
+        if not deltas:
+            print(f"{label}  无帧间差样本")
+            return
+        motion = mean(deltas) / 255 * 100
+        still = sum(delta < 3 for delta in deltas) / len(deltas) * 100
+        review = "  需核看" if motion < 2.5 or still > 45 else ""
+        print(f"{label}  运动量 {motion:.2f}%  静止帧(YAVG<3) {still:.2f}%{review}")
+
+    print(f"相邻帧对 {len(values)}  视频时长 {duration:.2f}s")
+    summarize("全片", values)
+    print("分段（参考线仅用于抽检）:")
+    step = duration / segs if segs is not None else 30
+    segment_count = segs if segs is not None else max(1, ceil(duration / step))
+    for index in range(segment_count):
+        start = index * step
+        end = min((index + 1) * step, duration)
+        first = bisect_left(times, start)
+        last = len(values) if index == segment_count - 1 else bisect_left(times, end)
+        summarize(f"  {start:6.2f}-{end:6.2f}s", values[first:last])
+
+    return mean(values) / 255 * 100
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("video")
+    parser.add_argument("segments", nargs="?", type=int, help="可选，沿用旧版用法等分为指定段数")
+    args = parser.parse_args()
+    if args.segments is not None and args.segments < 1:
+        parser.error("分段数必须大于 0。")
+    try:
+        measure(args.video, args.segments)
+    except subprocess.CalledProcessError as error:
+        parser.exit(1, f"{error.cmd[0]} 失败：{error.stderr.strip() or error}\n")
+    except (OSError, ValueError) as error:
+        parser.exit(1, f"{error}\n")
+
+
+if __name__ == "__main__":
+    main()

@@ -57,7 +57,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 - `BorderStyle=1` — 描边模式。**写 3 就是黑底方框，绝对不行**。
 - `Shadow=0` — **必须为 0**。非 0 会让字右下方拖灰影，观感是浮雕/重影。
 - `BackColour=&HFF000000` — alpha=FF 即全透明。不透明会出底色块。
-- `Outline=4~5` — 够粗才在亮背景（木栈道、雪地）上可读；>7 会糊笔锋。
+- `Outline=4` — 这是 ASS 的 1080p 样例起点。按字重与背景微调，单帧核对笔锋和对比度。HTML 字幕的可见细边可从约 2px 起步。
 - `Alignment=2` — 底部居中。
 - `MarginV=150` — **关键**。72 会让字幕贴到 y=926、距底只剩 3px，长句被下边缘切掉；150 落在 y=850–940，距底 153px。
 - 字号 ≥96 时要检查左右各留 80px 边距，长句在 ` ` 或 `，` 处断行，不许词中断。
